@@ -93,7 +93,19 @@ async function start() {
   const latest = await fetchLatestBaileysVersion();
   const sock = makeWASocket({ version: latest.version, auth: auth.state, logger: pino({ level: "silent" }), browser: ["ELLBOTAI", "Chrome", "1.0"], markOnlineOnConnect: false, syncFullHistory: false });
   sock.ev.on("creds.update", auth.saveCreds);
+  let pairingRequested = false;
   sock.ev.on("connection.update", async update => {
+    if (!auth.state.creds.registered && OWNER_NUMBER && !pairingRequested && update.connection === "connecting") {
+      pairingRequested = true;
+      try {
+        await wait(1800);
+        const code = await sock.requestPairingCode(OWNER_NUMBER);
+        console.log("\\nPAIRING CODE ELLBOTAI: " + code + "\\nMasukkan kode ini di WhatsApp > Perangkat tertaut > Tautkan perangkat > Tautkan dengan nomor telepon.\\n");
+      } catch (error) {
+        pairingRequested = false;
+        console.error("Gagal membuat pairing code:", error.message);
+      }
+    }
     if (update.connection === "open") console.log("ELLBOTAI connected.");
     if (update.connection === "close") {
       const code = update.lastDisconnect?.error?.output?.statusCode;
