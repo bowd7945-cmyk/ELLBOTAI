@@ -1,4 +1,4 @@
-import makeWASocket, { DisconnectReason, useMultiFileAuthState, fetchLatestBaileysVersion } from "@whiskeysockets/baileys";
+import makeWASocket, { DisconnectReason, useMultiFileAuthState } from "@whiskeysockets/baileys";
 import pino from "pino";
 import sharp from "sharp";
 import axios from "axios";
@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const OWNER = "Rafael Rinaldy X RPL B";
-const OWNER_NUMBER = (process.env.OWNER_NUMBER || "").replace(/\D/g, "");
+const OWNER_NUMBER = (process.env.OWNER_NUMBER || "6285729496498").replace(/\D/g, "");
 const PREFIX = ".";
 const SESSION = path.join(ROOT, "session");
 const DATA = path.join(ROOT, "data.json");
@@ -90,15 +90,13 @@ const card = c => c.c.toUpperCase() + " " + c.v.toUpperCase();
 
 async function start() {
   const auth = await useMultiFileAuthState(SESSION);
-  const latest = await fetchLatestBaileysVersion();
-  const sock = makeWASocket({ version: latest.version, auth: auth.state, logger: pino({ level: "silent" }), browser: ["ELLBOTAI", "Chrome", "1.0"], markOnlineOnConnect: false, syncFullHistory: false });
+  const sock = makeWASocket({ auth: auth.state, logger: pino({ level: "silent" }), browser: ["ELLBOTAI", "Chrome", "1.0"], markOnlineOnConnect: false, syncFullHistory: false });
   sock.ev.on("creds.update", auth.saveCreds);
   let pairingRequested = false;
   sock.ev.on("connection.update", async update => {
-    if (!auth.state.creds.registered && OWNER_NUMBER && !pairingRequested && update.connection === "connecting") {
+    if (!auth.state.creds.registered && OWNER_NUMBER && !pairingRequested && update.qr) {
       pairingRequested = true;
       try {
-        await wait(1800);
         const code = await sock.requestPairingCode(OWNER_NUMBER);
         console.log("\\nPAIRING CODE ELLBOTAI: " + code + "\\nMasukkan kode ini di WhatsApp > Perangkat tertaut > Tautkan perangkat > Tautkan dengan nomor telepon.\\n");
       } catch (error) {
